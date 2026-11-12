@@ -87,6 +87,7 @@ class model{
         int fcount = 0;
         void insert_vertex(float x, float y, float z);
         void insert_normal(float x, float y, float z);
+        void insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int vz, int vtz, int vnz); // face is described as three points v/vt/vn
         int v, t, n, f;
 
         model(int vs, int ts, int ns, int fs){
@@ -101,8 +102,19 @@ class model{
             verticies = new vector3D[vcount];
             textures = new vector3D[tcount];
             normals = new vector3D[ncount];
+            faces = new vector3D[fcount * 3];   //for tris, using GL_TRIANGLES for drawing
+
         }
+        ~model(){
+            delete[] verticies;
+            delete[] textures;
+            delete[] normals;
+            delete[] faces;
+        }
+
         void print_v(){for (int i = 0; i < vcount; i++){printf("%f, %f, %f\n", verticies[i].x, verticies[i].y, verticies[i].z);}}
+
+        void draw();
 };
 
 void model::insert_vertex(float x, float y, float z){
@@ -119,6 +131,22 @@ void model::insert_normal(float x, float y, float z){
     normals[n].y = y;
     normals[n].z = z;
     n ++;
+}
+
+//Insert a TRI into the model objects. Handle QUADS in model loader function and split into tris.
+void model::insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int vz, int vtz, int vnz){
+    faces[f].x = vx;
+    faces[f].y = vtx;
+    faces[f].z = vnx;
+    f++;
+    faces[f].x = vy;
+    faces[f].y = vty;
+    faces[f].z = vny;
+    f++;
+    faces[f].x = vz;
+    faces[f].y = vtz;
+    faces[f].z = vnz;
+    f ++;
 }
 
 /* GLUT callback Handlers */
@@ -156,7 +184,36 @@ model modelLoader(char* filename){
 
     }
     else{               //if counts not in file, create counts
-        newModel = new model(10, 0, 10, 10);
+        myObject.clear();
+        myObject.seekg(0, ios::beg);
+        int vcount, tcount, ncount, fcount;
+        vcount = 0;
+        tcount = 0;
+        ncount = 0;
+        fcount = 0;
+
+        while(getline(myObject, line)){
+            stringstream ss(line);
+            string res;
+            ss >> res;
+
+
+            if (res == "v"){
+                vcount += 1;
+            }
+            else if (res == "vn"){
+                ncount += 1;
+            }
+            else if (res == "f"){
+                fcount += 1;
+            }
+            else if (res == "vt"){
+                tcount += 1;
+            }
+        }
+
+        printf("%i, %i, %i, %i\n", vcount, tcount, ncount, fcount); //Print all count numbers for correctness
+        newModel = new model(vcount, tcount, ncount, fcount);
     }
 
     myObject.clear();
@@ -185,10 +242,23 @@ model modelLoader(char* filename){
 
             newModel->insert_normal(x, y, z);
         }
-        else if (res == "vt"){
-
-        }
         else if (res == "f"){
+            string p1v, p1vt, p1vn, p2v, p2vt, p2vn, p3v, p3vt, p3vn;
+            ss >> res;
+            stringstream point1(res);
+
+            printf("%i, %i, %s\n", p1v, p1vt, p1vn);
+            ss >> res;
+            stringstream point2(res);
+            ss >> res;
+            stringstream point3(res);
+
+            if (ss >> res){
+
+                printf("QUAD\n");
+            }
+        }
+        else if (res == "vt"){
 
         }
 
@@ -487,7 +557,8 @@ static void init(void)
     textureLoader("images/rockwall.jpg", ROCKWALL);
     cubemapLoader(CUBEMAP);
 
-    model myCube = modelLoader("objects/cow.obj");
+    model myCow = modelLoader("objects/cow.obj");
+    //model myCube = modelLoader("objects/cube.obj");
     //model ate = modelLoader("objects/ven-2.obj");
 
     //printf("%i", CUBEMAP);
