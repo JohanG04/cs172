@@ -1,5 +1,5 @@
 # depslib dependency file v1.0
-1794502213 source:c:\users\johan\cs172\modelloader\modelloader.cpp
+1794854973 source:c:\users\johan\cs172\modelloader\modelloader.cpp
 	<SOIL.h>
 	<string.h>
 	<GLUT/glut.h>
@@ -10,6 +10,7 @@
 	<iostream>
 	<fstream>
 	<sstream>
+	<string>
 	<math.h>
 
 1791390779 c:\users\johan\cs172\common\include\soil.h

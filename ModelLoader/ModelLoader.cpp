@@ -22,6 +22,7 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <string>
 
 #include <math.h>
 
@@ -31,6 +32,62 @@ enum images{
     ROCKWALL,
     CUBEMAP,
     IMAGE_LAST
+};
+
+struct vector3D{
+    float x = 0.0;
+    float y = 0.0;
+    float z = 0.0;
+};
+
+//Models Object
+
+class model{
+    private:
+        vector3D* verticies;
+        vector3D* textures;
+        vector3D* normals;
+        vector3D* faces;
+
+    public:
+        int vcount = 0;
+        int ncount = 0;
+        int tcount = 0;
+        int fcount = 0;
+        void insert_vertex(float x, float y, float z);
+        void insert_texture(float x, float y, float z);
+        void insert_normal(float x, float y, float z);
+        void insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int vz, int vtz, int vnz); // face is described as three points v/vt/vn
+        void draw();
+        int v, t, n, f;
+
+        void set_counts(int vs, int ts, int ns, int fs){
+            vcount = vs;
+            tcount = ts;
+            ncount = ns;
+            fcount = fs;
+            verticies = new vector3D[vcount];
+            textures = new vector3D[tcount];
+            normals = new vector3D[ncount];
+            faces = new vector3D[fcount * 3];   //for tris, using GL_TRIANGLES for drawing};
+        }
+
+        model(){
+            v = 0;
+            n = 0;
+            t = 0;
+            f = 0;
+
+        }
+        ~model(){
+            delete[] verticies;
+            delete[] textures;
+            delete[] normals;
+            delete[] faces;
+        }
+
+        void print_v(){for (int i = 0; i < vcount; i++){printf("%f, %f, %f\n", verticies[i].x, verticies[i].y, verticies[i].z);}}
+
 };
 
 bool WireFrame= false;
@@ -48,12 +105,7 @@ const GLfloat high_shininess[] = { 100.0f };
 //Amount of Images loaded with IDs
 GLuint* texID = new GLuint[IMAGE_LAST];
 
-
-struct vector3D{
-    float x = 0.0;
-    float y = 0.0;
-    float z = 0.0;
-};
+model myEle;
 
 //MODEL
 float model_rot_speed = 5.0;
@@ -71,51 +123,6 @@ float zoom_amount = 1.1;
 float cam_speed = .5;
 vector3D camera_pos;
 
-//Models Object
-
-class model{
-    private:
-        vector3D* verticies;
-        vector3D* textures;
-        vector3D* normals;
-        vector3D* faces;
-
-    public:
-        int vcount = 0;
-        int ncount = 0;
-        int tcount = 0;
-        int fcount = 0;
-        void insert_vertex(float x, float y, float z);
-        void insert_normal(float x, float y, float z);
-        void insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int vz, int vtz, int vnz); // face is described as three points v/vt/vn
-        int v, t, n, f;
-
-        model(int vs, int ts, int ns, int fs){
-            v = 0;
-            n = 0;
-            t = 0;
-            f = 0;
-            vcount = vs;
-            tcount = ts;
-            ncount = ns;
-            fcount = fs;
-            verticies = new vector3D[vcount];
-            textures = new vector3D[tcount];
-            normals = new vector3D[ncount];
-            faces = new vector3D[fcount * 3];   //for tris, using GL_TRIANGLES for drawing
-
-        }
-        ~model(){
-            delete[] verticies;
-            delete[] textures;
-            delete[] normals;
-            delete[] faces;
-        }
-
-        void print_v(){for (int i = 0; i < vcount; i++){printf("%f, %f, %f\n", verticies[i].x, verticies[i].y, verticies[i].z);}}
-
-        void draw();
-};
 
 void model::insert_vertex(float x, float y, float z){
     //printf("%f, %f, %f\n", x, y, z);
@@ -123,6 +130,14 @@ void model::insert_vertex(float x, float y, float z){
     verticies[v].y = y;
     verticies[v].z = z;
     v ++;
+}
+
+void model::insert_texture(float x, float y, float z){
+    //printf("%f, %f, %f\n", x, y, z);
+    textures[t].x = x;
+    textures[t].y = y;
+    textures[t].z = z;
+    t ++;
 }
 
 void model::insert_normal(float x, float y, float z){
@@ -135,27 +150,54 @@ void model::insert_normal(float x, float y, float z){
 
 //Insert a TRI into the model objects. Handle QUADS in model loader function and split into tris.
 void model::insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int vz, int vtz, int vnz){
-    faces[f].x = vx;
-    faces[f].y = vtx;
-    faces[f].z = vnx;
+    faces[f].x = vx - 1;
+    faces[f].y = vtx - 1;
+    faces[f].z = vnx - 1;
+    printf("%i: ", int(faces[f].x));
+    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f++;
-    faces[f].x = vy;
-    faces[f].y = vty;
-    faces[f].z = vny;
+    faces[f].x = vy - 1;
+    faces[f].y = vty - 1;
+    faces[f].z = vny - 1;
+    printf("%i: ", int(faces[f].x));
+    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f++;
-    faces[f].x = vz;
-    faces[f].y = vtz;
-    faces[f].z = vnz;
+    faces[f].x = vz - 1;
+    faces[f].y = vtz - 1;
+    faces[f].z = vnz - 1;
+
+    printf("%i: ", int(faces[f].x));
+    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f ++;
+}
+
+//Call to draw a model, used in the Display Function
+void model::draw(){
+    for(int i = 0; i < fcount * 3; i+=3){
+        glBegin(GL_TRIANGLES);
+            glNormal3f(normals[int(faces[i].z)].x, normals[int(faces[i].z)].y, normals[int(faces[i].z)].z);
+            glTexCoord3f(textures[int(faces[i].y)].x, textures[int(faces[i].y)].y, textures[int(faces[i].y)].z);
+            glVertex3f(verticies[int(faces[i].x)].x, verticies[int(faces[i].x)].y, verticies[int(faces[i].x)].z);
+
+            glNormal3f(normals[int(faces[i + 1].z)].x, normals[int(faces[i + 1].z)].y, normals[int(faces[i + 1].z)].z);
+            glTexCoord3f(textures[int(faces[i + 1].y)].x, textures[int(faces[i + 1].y)].y, textures[int(faces[i + 1].y)].z);
+            glVertex3f(verticies[int(faces[i + 1].x)].x, verticies[int(faces[i + 1].x)].y, verticies[int(faces[i + 1].x)].z);
+
+            glNormal3f(normals[int(faces[i + 2].z)].x, normals[int(faces[i + 2].z)].y, normals[int(faces[i + 2].z)].z);
+            glTexCoord3f(textures[int(faces[i + 2].y)].x, textures[int(faces[i + 2].y)].y, textures[int(faces[i + 2].y)].z);
+            glVertex3f(verticies[int(faces[i + 2].x)].x, verticies[int(faces[i + 2].x)].y, verticies[int(faces[i + 2].x)].z);
+        glEnd();
+    }
+    return;
 }
 
 /* GLUT callback Handlers */
 
 //Creates and returns a new model object with arrays of verticies, texture coords, normals and faces read from a .obj file.
 model modelLoader(char* filename){
-    model* newModel;
     ifstream myObject;
     string line;
+    model newModel;
 
     myObject.open(filename, ifstream::in);
 
@@ -180,7 +222,7 @@ model modelLoader(char* filename){
 
 
         printf("%i, %i, %i, %i\n", vcount, tcount, ncount, fcount); //Print all count numbers for correctness
-        newModel = new model(vcount, tcount, ncount, fcount);
+        newModel.set_counts(vcount, tcount, ncount, fcount);
 
     }
     else{               //if counts not in file, create counts
@@ -213,7 +255,7 @@ model modelLoader(char* filename){
         }
 
         printf("%i, %i, %i, %i\n", vcount, tcount, ncount, fcount); //Print all count numbers for correctness
-        newModel = new model(vcount, tcount, ncount, fcount);
+        newModel.set_counts(vcount, tcount, ncount, fcount);
     }
 
     myObject.clear();
@@ -232,7 +274,7 @@ model modelLoader(char* filename){
             ss >> x;
             ss >> y;
             ss >> z;
-            newModel->insert_vertex(x, y, z);
+            newModel.insert_vertex(x, y, z);
         }
         else if (res == "vn"){
             float x, y, z;
@@ -240,33 +282,43 @@ model modelLoader(char* filename){
             ss >> y;
             ss >> z;
 
-            newModel->insert_normal(x, y, z);
+            newModel.insert_normal(x, y, z);
         }
         else if (res == "f"){
             string p1v, p1vt, p1vn, p2v, p2vt, p2vn, p3v, p3vt, p3vn;
             ss >> res;
             stringstream point1(res);
-
-            printf("%i, %i, %s\n", p1v, p1vt, p1vn);
+            getline(point1, p1v, '/');
+            getline(point1, p1vt, '/');
+            getline(point1, p1vn, '/');
             ss >> res;
             stringstream point2(res);
+            getline(point2, p2v, '/');
+            getline(point2, p2vt, '/');
+            getline(point2, p2vn, '/');
             ss >> res;
             stringstream point3(res);
+            getline(point3, p3v, '/');
+            getline(point3, p3vt, '/');
+            getline(point3, p3vn, '/');
 
-            if (ss >> res){
+            newModel.insert_face(stoi(p1v), stoi(p1vt), stoi(p1vn), stoi(p2v), stoi(p2vt), stoi(p2vn), stoi(p3v), stoi(p3vt), stoi(p3vn));
 
-                printf("QUAD\n");
-            }
+            //printf("%i, %i, %i\t %i, %i, %i\t %i, %i, %i\n ",stoi(p1v), stoi(p1vt), stoi(p1vn), stoi(p2v), stoi(p2vt), stoi(p2vn), stoi(p3v), stoi(p3vt), stoi(p3vn));
         }
         else if (res == "vt"){
+            float x, y;
+            ss >> x;
+            ss >> y;
 
+            newModel.insert_texture(x, y, 0);
         }
 
     }
 
     myObject.close();
     //newModel.print_v();
-    return *newModel;
+    return newModel;
 }
 
 void textureLoader(char* filename, unsigned int id){
@@ -434,13 +486,13 @@ static void display(void)
     //Cube
     glPushMatrix();
         glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, texID[ROCKWALL]);
+        glScalef(2,2,2);
         glRotatef(model_rot.x, 1, 0, 0);
         glRotatef(model_rot.y, 0, 1, 0);
-        glBindTexture(GL_TEXTURE_2D, texID[ROCKWALL]);
-        cube(1);
-        glDisable(GL_TEXTURE_2D);
-    glPopMatrix();
+        myEle.draw();
 
+    glPopMatrix();
 
     glutSwapBuffers();
 }
@@ -557,9 +609,11 @@ static void init(void)
     textureLoader("images/rockwall.jpg", ROCKWALL);
     cubemapLoader(CUBEMAP);
 
-    model myCow = modelLoader("objects/cow.obj");
-    //model myCube = modelLoader("objects/cube.obj");
-    //model ate = modelLoader("objects/ven-2.obj");
+    //Model Loading
+
+    //myCow = modelLoader("objects/cow.obj");
+    //myCube = modelLoader("objects/cube.obj");
+    myEle = modelLoader("objects/cube.obj");
 
     //printf("%i", CUBEMAP);
 
@@ -576,7 +630,7 @@ int main(int argc, char *argv[])
     glutInitWindowPosition(10,10);
     glutInitDisplayMode(GLUT_RGB | GLUT_DOUBLE | GLUT_DEPTH);
 
-    glutCreateWindow("GLUT Shapes");
+    glutCreateWindow("Model Loader");
     init();
     glutReshapeFunc(resize);
     glutDisplayFunc(display);
