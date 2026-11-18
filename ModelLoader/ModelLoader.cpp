@@ -48,6 +48,7 @@ class model{
         vector3D* textures;
         vector3D* normals;
         vector3D* faces;
+        int* faceverticies;
 
     public:
         int vcount = 0;
@@ -58,6 +59,7 @@ class model{
         void insert_texture(float x, float y, float z);
         void insert_normal(float x, float y, float z);
         void insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int vz, int vtz, int vnz); // face is described as three points v/vt/vn
+        void add_face();
         void draw();
         int v, t, n, f;
 
@@ -71,6 +73,7 @@ class model{
             textures = new vector3D[tcount];
             normals = new vector3D[ncount];
             faces = new vector3D[fcount * 3];   //for tris, using GL_TRIANGLES for drawing};
+            faceverticies = new int[fcount];
         }
 
         model(){
@@ -153,26 +156,43 @@ void model::insert_normal(float x, float y, float z){
     n ++;
 }
 
+//If the model object has mixed size faces transform them into triangles
+void model::add_face(){
+    vector3D* newFaces = new vector3D[(fcount * 3) + 3];
+    if (fcount > 0){
+        for(int i = 0; i < f; i++){
+            newFaces[i].x = faces[i].x;
+            newFaces[i].y = faces[i].y;
+            newFaces[i].z = faces[i].z;
+            //printf("%f, %f, %f", newFaces[i].x,newFaces[i].y,newFaces[i].z);
+        }
+    }
+
+    delete[] faces;
+    fcount += 1;
+    faces = newFaces;
+}
+
 //Insert a TRI into the model objects. Handle QUADS in model loader function and split into tris.
 void model::insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int vz, int vtz, int vnz){
     faces[f].x = vx - 1;
     faces[f].y = vtx - 1;
     faces[f].z = vnx - 1;
-    //printf("%i: ", int(faces[f].x));
-    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    printf("%i: ", int(faces[f].x));
+    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f++;
     faces[f].x = vy - 1;
     faces[f].y = vty - 1;
     faces[f].z = vny - 1;
-    //printf("%i: ", int(faces[f].x));
-    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    printf("%i: ", int(faces[f].x));
+    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f++;
     faces[f].x = vz - 1;
     faces[f].y = vtz - 1;
     faces[f].z = vnz - 1;
 
-    //printf("%i: ", int(faces[f].x));
-    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    printf("%i: ", int(faces[f].x));
+    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f ++;
 }
 
@@ -307,15 +327,33 @@ model* modelLoader(char* filename){
             getline(point3, p3vt, '/');
             getline(point3, p3vn, '/');
 
-            if (p1vt == ""){
-                p1vt = "0";
-                p2vt = "0";
-                p3vt = "0";
-            }
+            auto check = [](string num) -> string{ if (num == ""){return "0";} else{return num;}};
 
-            //printf("%i, %i, %s\t %s, %s, %s\t %s, %s, %s\n ", stoi(p1v), stoi(p1vt), p1vn, p2v, p2vt, p2vn, p3v, p3vt, p3vn);
-            newModel->insert_face(stoi(p1v), stoi(p1vt), stoi(p1vn), stoi(p2v), stoi(p2vt), stoi(p2vn), stoi(p3v), stoi(p3vt), stoi(p3vn));
-            //printf("%i, %i, %i\t %i, %i, %i\t %i, %i, %i\n ",stoi(p1v), stoi(p1vt), stoi(p1vn), stoi(p2v), stoi(p2vt), stoi(p2vn), stoi(p3v), stoi(p3vt), stoi(p3vn));
+            newModel->insert_face(stoi(check(p1v)), stoi(check(p1vt)), stoi(check(p1vn)), stoi(check(p2v)), stoi(check(p2vt)), stoi(check(p2vn)), stoi(check(p3v)), stoi(check(p3vt)), stoi(check(p3vn)));
+
+
+            while(ss >> res){
+                printf("Adding Face\n");
+                stringstream point(res);
+                p1v = p2v;
+                p1vt = p2vt;
+                p1vn = p2vn;
+                p2v = p3v;
+                p2vt = p3vt;
+                p2vn = p3vn;
+                getline(point, p3v, '/');
+                getline(point, p3vt, '/');
+                getline(point, p3vn, '/');
+
+                if (p1vt == ""){
+                    p1vt = "0";
+                    p2vt = "0";
+                    p3vt = "0";
+                }
+
+                newModel->add_face();
+                newModel->insert_face(stoi(check(p2v)), stoi(check(p2vt)), stoi(check(p2vn)), stoi(check(p1v)), stoi(check(p1vt)), stoi(check(p1vn)), stoi(check(p3v)), stoi(check(p3vt)), stoi(check(p3vn)));
+            }
         }
         else if (res == "vt"){
             float x, y;
@@ -463,14 +501,15 @@ static void display(void)
     glDepthMask(GL_TRUE);
     //Cube
     glPushMatrix();
-        //glEnable(GL_TEXTURE_2D);
-        //glBindTexture(GL_TEXTURE_2D, texID[ROCKWALL]);
         glRotatef(model_rot.x, 1, 0, 0);
         glRotatef(model_rot.y, 0, 1, 0);
 
         if (currentModel == 0){
+            glEnable(GL_TEXTURE_2D);
+            //glBindTexture(GL_TEXTURE_2D, texID[ROCKWALL]);
             glScalef(1, 1, 1);
             myCube->draw();
+            glDisable(GL_TEXTURE_2D);
         }
         else if (currentModel == 1){
             glScalef(.005,.005,.005);
@@ -480,6 +519,7 @@ static void display(void)
             glScalef(1, 1, 1);
             myCow->draw();
         }
+
 
 
     glPopMatrix();
@@ -592,14 +632,15 @@ static void init(void)
 
     //Model Loading
 
+    currentModel = 2;
+
     myCow = modelLoader("objects/cow.obj");
-    myCube = modelLoader("objects/cube.obj");
-    myEle = modelLoader("objects/ele.obj");
+    //myCube = modelLoader("objects/cube.obj");z
+    //myEle = modelLoader("objects/ele.obj");
 
     //printf("%i", CUBEMAP);
 
 }
-
 
 
 /* Program entry point */
