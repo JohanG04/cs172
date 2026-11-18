@@ -21,3 +21,17 @@
 	<GL/gl.h>
 	<GL/glu.h>
 
+1794969651 source:d:\cs172\modelloader\modelloader.cpp
+	<SOIL.h>
+	<string.h>
+	<GLUT/glut.h>
+	<GL/glut.h>
+	<GL/gl.h>
+	<GL/glext.h>
+	<stdlib.h>
+	<iostream>
+	<fstream>
+	<sstream>
+	<string>
+	<math.h>
+

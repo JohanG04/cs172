@@ -62,6 +62,7 @@ class model{
         int v, t, n, f;
 
         void set_counts(int vs, int ts, int ns, int fs){
+            //printf("%i, %i, %i, %i", vs, ts, ns, fs);
             vcount = vs;
             tcount = ts;
             ncount = ns;
@@ -105,7 +106,11 @@ const GLfloat high_shininess[] = { 100.0f };
 //Amount of Images loaded with IDs
 GLuint* texID = new GLuint[IMAGE_LAST];
 
-model myEle;
+int currentModel = 0;
+
+model* myEle;
+model* myCube;
+model* myCow;
 
 //MODEL
 float model_rot_speed = 5.0;
@@ -153,21 +158,21 @@ void model::insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int 
     faces[f].x = vx - 1;
     faces[f].y = vtx - 1;
     faces[f].z = vnx - 1;
-    printf("%i: ", int(faces[f].x));
-    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    //printf("%i: ", int(faces[f].x));
+    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f++;
     faces[f].x = vy - 1;
     faces[f].y = vty - 1;
     faces[f].z = vny - 1;
-    printf("%i: ", int(faces[f].x));
-    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    //printf("%i: ", int(faces[f].x));
+    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f++;
     faces[f].x = vz - 1;
     faces[f].y = vtz - 1;
     faces[f].z = vnz - 1;
 
-    printf("%i: ", int(faces[f].x));
-    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    //printf("%i: ", int(faces[f].x));
+    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f ++;
 }
 
@@ -194,10 +199,10 @@ void model::draw(){
 /* GLUT callback Handlers */
 
 //Creates and returns a new model object with arrays of verticies, texture coords, normals and faces read from a .obj file.
-model modelLoader(char* filename){
+model* modelLoader(char* filename){
     ifstream myObject;
     string line;
-    model newModel;
+    model* newModel = new model;
 
     myObject.open(filename, ifstream::in);
 
@@ -222,7 +227,7 @@ model modelLoader(char* filename){
 
 
         printf("%i, %i, %i, %i\n", vcount, tcount, ncount, fcount); //Print all count numbers for correctness
-        newModel.set_counts(vcount, tcount, ncount, fcount);
+        newModel->set_counts(vcount, tcount, ncount, fcount);
 
     }
     else{               //if counts not in file, create counts
@@ -255,7 +260,7 @@ model modelLoader(char* filename){
         }
 
         printf("%i, %i, %i, %i\n", vcount, tcount, ncount, fcount); //Print all count numbers for correctness
-        newModel.set_counts(vcount, tcount, ncount, fcount);
+        newModel->set_counts(vcount, tcount, ncount, fcount);
     }
 
     myObject.clear();
@@ -274,7 +279,7 @@ model modelLoader(char* filename){
             ss >> x;
             ss >> y;
             ss >> z;
-            newModel.insert_vertex(x, y, z);
+            newModel->insert_vertex(x, y, z);
         }
         else if (res == "vn"){
             float x, y, z;
@@ -282,7 +287,7 @@ model modelLoader(char* filename){
             ss >> y;
             ss >> z;
 
-            newModel.insert_normal(x, y, z);
+            newModel->insert_normal(x, y, z);
         }
         else if (res == "f"){
             string p1v, p1vt, p1vn, p2v, p2vt, p2vn, p3v, p3vt, p3vn;
@@ -302,8 +307,14 @@ model modelLoader(char* filename){
             getline(point3, p3vt, '/');
             getline(point3, p3vn, '/');
 
-            newModel.insert_face(stoi(p1v), stoi(p1vt), stoi(p1vn), stoi(p2v), stoi(p2vt), stoi(p2vn), stoi(p3v), stoi(p3vt), stoi(p3vn));
+            if (p1vt == ""){
+                p1vt = "0";
+                p2vt = "0";
+                p3vt = "0";
+            }
 
+            //printf("%i, %i, %s\t %s, %s, %s\t %s, %s, %s\n ", stoi(p1v), stoi(p1vt), p1vn, p2v, p2vt, p2vn, p3v, p3vt, p3vn);
+            newModel->insert_face(stoi(p1v), stoi(p1vt), stoi(p1vn), stoi(p2v), stoi(p2vt), stoi(p2vn), stoi(p3v), stoi(p3vt), stoi(p3vn));
             //printf("%i, %i, %i\t %i, %i, %i\t %i, %i, %i\n ",stoi(p1v), stoi(p1vt), stoi(p1vn), stoi(p2v), stoi(p2vt), stoi(p2vn), stoi(p3v), stoi(p3vt), stoi(p3vn));
         }
         else if (res == "vt"){
@@ -311,7 +322,7 @@ model modelLoader(char* filename){
             ss >> x;
             ss >> y;
 
-            newModel.insert_texture(x, y, 0);
+            newModel->insert_texture(x, y, 0);
         }
 
     }
@@ -368,9 +379,9 @@ static void resize(int width, int height)
      double Ratio;
 
    if(width<=height)
-            glViewport(0,(GLsizei) (height-width)/2,(GLsizei) width,(GLsizei) width);
+        glViewport(0,(GLsizei) (height-width)/2,(GLsizei) width,(GLsizei) width);
     else
-          glViewport((GLsizei) (width-height)/2 ,0 ,(GLsizei) height,(GLsizei) height);
+        glViewport((GLsizei) (width-height)/2 ,0 ,(GLsizei) height,(GLsizei) height);
 
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -413,42 +424,6 @@ static void resize(int width, int height)
      glEnd();
  }
 
- /**DRAW A CUBE WITH 2D TEXTURE COORDINATES**/
-  static void cube(float size){
-     glBegin(GL_QUADS);
-    glNormal3f(0.0f, 0.0f, -1.0f); // Normal Back Face
-        glTexCoord2f(1.0f, 1.0f); glVertex3f(-size, size, -size); // Top Right Of The Texture and Quad
-        glTexCoord2f(1.0f, 0.0f); glVertex3f(-size, -size, -size); // Bottom Right Of The Texture and Quad
-        glTexCoord2f(0.0f, 0.0f); glVertex3f( size, -size, -size); // Bottom Left Of The Texture and Quad
-        glTexCoord2f(0.0f, 1.0f); glVertex3f( size, size, -size); // Top Left Of The Texture and Quad
-    glNormal3f(-1.0f, 0.0f, 0.0f); // Left Face
-        glTexCoord2f(1.0f, 0.0f); glVertex3f(-size, -size, size); // Bottom Right Of The Texture and Quad
-        glTexCoord2f(0.0f, 0.0f); glVertex3f(-size, -size, -size); // Bottom Left Of The Texture and Quad
-        glTexCoord2f(0.0f, 1.0f); glVertex3f(-size, size, -size); // Top Left Of The Texture and Quad
-        glTexCoord2f(1.0f, 1.0f); glVertex3f(-size, size, size); // Top Right Of The Texture and Quad
-    glNormal3f(1.0f, 0.0f, 0.0f); // Right face
-        glTexCoord2f(1.0f, 0.0f); glVertex3f( size, -size, -size); // Bottom Right Of The Texture and Quad
-        glTexCoord2f(0.0f, 0.0f); glVertex3f( size, -size, size); // Bottom Left Of The Texture and Quad
-        glTexCoord2f(0.0f, 1.0f); glVertex3f( size, size, size); // Top Left Of The Texture and Quad
-        glTexCoord2f(1.0f, 1.0f); glVertex3f( size, size, -size); // Top Right Of The Texture and Quad
-     glNormal3f(0.0f, 0.0f, 1.0f); // Normal Front Face
-        glTexCoord2f(0.0f, 0.0f); glVertex3f(-size, -size, size); // Bottom Left Of The Texture and Quad
-        glTexCoord2f(0.0f, 1.0f); glVertex3f(-size, size, size); // Top Left Of The Texture and Quad
-        glTexCoord2f(1.0f, 1.0f); glVertex3f( size, size, size); // Top Right Of The Texture and Quad
-        glTexCoord2f(1.0f, 0.0f); glVertex3f( size, -size, size); // Bottom Right Of The Texture and Quad
-    glNormal3f(0.0f, 1.0f, 0.0f); // Normals Top Face
-        glTexCoord2f(0.0f, 1.0f); glVertex3f(-size, size, -size); // Top Left Of The Texture and Quad
-        glTexCoord2f(1.0f, 1.0f); glVertex3f( size, size, -size); // Top Right Of The Texture and Quad
-        glTexCoord2f(1.0f, 0.0f); glVertex3f( size, size, size); // Bottom Right Of The Texture and Quad
-        glTexCoord2f(0.0f, 0.0f); glVertex3f(-size, size, size); // Bottom Left Of The Texture and Quad
-    glNormal3f(0.0f, -1.0f, 0.0f); // Bottom Face
-        glTexCoord2f(1.0f, 1.0f); glVertex3f(-size, -size, -size); // Top Right Of The Texture and Quad
-        glTexCoord2f(1.0f, 0.0f); glVertex3f(-size, -size, size); // Bottom Right Of The Texture and Quad
-        glTexCoord2f(0.0f, 0.0f); glVertex3f( size, -size, size); // Bottom Left Of The Texture and Quad
-        glTexCoord2f(0.0f, 1.0f); glVertex3f( size, -size, -size); // Top Left Of The Texture and Quad
-     glEnd();
- }
-
 /**DISPLAY**/
 static void display(void)
 {
@@ -460,12 +435,13 @@ static void display(void)
     glRotatef(skybox_rot.x, 1, 0, 0);
     glRotatef(skybox_rot.y, 0, 1, 0);
 
+
     glPushMatrix();
         glEnable(GL_TEXTURE_CUBE_MAP);
+        glDisable(GL_LIGHTING);
         glDepthMask(GL_FALSE);
         glBindTexture(GL_TEXTURE_CUBE_MAP, texID[CUBEMAP]);
         skybox(1);
-        glDepthMask(GL_TRUE);
         glDisable(GL_TEXTURE_CUBE_MAP);
     glPopMatrix();
 
@@ -483,14 +459,28 @@ static void display(void)
     // Zoom Scene
     glScalef(scene_zoom, scene_zoom, scene_zoom);
 
+    glEnable(GL_LIGHTING);
+    glDepthMask(GL_TRUE);
     //Cube
     glPushMatrix();
-        glEnable(GL_TEXTURE_2D);
-        glBindTexture(GL_TEXTURE_2D, texID[ROCKWALL]);
-        glScalef(2,2,2);
+        //glEnable(GL_TEXTURE_2D);
+        //glBindTexture(GL_TEXTURE_2D, texID[ROCKWALL]);
         glRotatef(model_rot.x, 1, 0, 0);
         glRotatef(model_rot.y, 0, 1, 0);
-        myEle.draw();
+
+        if (currentModel == 0){
+            glScalef(1, 1, 1);
+            myCube->draw();
+        }
+        else if (currentModel == 1){
+            glScalef(.005,.005,.005);
+            myEle->draw();
+        }
+        else if (currentModel == 2){
+            glScalef(1, 1, 1);
+            myCow->draw();
+        }
+
 
     glPopMatrix();
 
@@ -502,19 +492,10 @@ static void key(unsigned char key, int x, int y)
     switch (key)
     {
         case 'w':
-            model_rot.x = int(model_rot.x - model_rot_speed) % 360;
-            break;
-        case 'a':
-            model_rot.y = int(model_rot.y - model_rot_speed) % 360;
-            break;
-        case 's':
-            model_rot.x = int(model_rot.x + model_rot_speed) % 360;
-            break;
-        case 'd':
-            model_rot.y = int(model_rot.y + model_rot_speed) % 360;
+            WireFrame = !WireFrame;
             break;
         case 'i':
-            camera_pos.y -= cam_speed;
+            currentModel = (currentModel + 1) %3;
             break;
         case 'j':
             camera_pos.x += cam_speed;
@@ -560,16 +541,16 @@ void Specialkeys(int key, int x, int y)
     switch(key)
     {
     case GLUT_KEY_UP:
-        skybox_rot.x = int(skybox_rot.x - skybox_rot_speed) % 360;
+        model_rot.x = int(model_rot.x - model_rot_speed) % 360;
         break;
     case GLUT_KEY_LEFT:
-        skybox_rot.y = int(skybox_rot.y - skybox_rot_speed) % 360;
+        model_rot.y = int(model_rot.y - model_rot_speed) % 360;
         break;
     case GLUT_KEY_DOWN:
-        skybox_rot.x = int(skybox_rot.x + skybox_rot_speed) % 360;
+        model_rot.x = int(model_rot.x + model_rot_speed) % 360;
         break;
     case GLUT_KEY_RIGHT:
-        skybox_rot.y = int(skybox_rot.y + skybox_rot_speed) % 360;
+        model_rot.y = int(model_rot.y + model_rot_speed) % 360;
         break;
    }
   glutPostRedisplay();
@@ -602,22 +583,23 @@ static void init(void)
     //glEnable(GL_CULL_FACE);
     //glCullFace(GL_BACK);
 
-    //glEnable(GL_LIGHT0);
+    glEnable(GL_LIGHT0);
     glEnable(GL_NORMALIZE);
-    //glEnable(GL_LIGHTING);
+    glEnable(GL_LIGHTING);
 
     textureLoader("images/rockwall.jpg", ROCKWALL);
     cubemapLoader(CUBEMAP);
 
     //Model Loading
 
-    //myCow = modelLoader("objects/cow.obj");
-    //myCube = modelLoader("objects/cube.obj");
-    myEle = modelLoader("objects/cube.obj");
+    myCow = modelLoader("objects/cow.obj");
+    myCube = modelLoader("objects/cube.obj");
+    myEle = modelLoader("objects/ele.obj");
 
     //printf("%i", CUBEMAP);
 
 }
+
 
 
 /* Program entry point */
