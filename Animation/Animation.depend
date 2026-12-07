@@ -1,0 +1,11 @@
+# depslib dependency file v1.0
+1796672652 source:c:\users\johan\cs172\animation\main.cpp
+	<SOIL.h>
+	<string.h>
+	<GLUT/glut.h>
+	<GL/glut.h>
+	<stdio.h>
+	<stdlib.h>
+	<iostream>
+	<math.h>
+

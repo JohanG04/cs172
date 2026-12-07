@@ -1,9 +1,10 @@
 # depslib dependency file v1.0
-1792688903 source:c:\users\johan\cs172\skybox\skybox.cpp
-	<SOIL.h>
+1793027261 source:c:\users\johan\cs172\skybox\skybox.cpp
 	<string.h>
 	<GLUT/glut.h>
 	<GL/glut.h>
+	<GL/gl.h>
+	<GL/glext.h>
 	<stdlib.h>
 	<iostream>
 	<math.h>
