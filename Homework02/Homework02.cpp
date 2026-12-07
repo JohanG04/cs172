@@ -36,6 +36,7 @@ float teapot_rot = 0.0;
 float cam_rot = 0.0;
 
 vector3 defaultCam(0, 0, 10);
+vector3 teapotPos(0,0,0);
 
 bool WireFrame= false;
 
@@ -74,8 +75,10 @@ static void display(void)
 
     if (mainCamera){
         if (rotate_camera){
-            glRotatef(30, 0, 1, 0);
-            gluLookAt(defaultCam.x, defaultCam.y, defaultCam.z, 0,0.0,0,0,1,0);
+            printf("%f\n", cam_rot);
+            cam_rot = int(ceil((cam_rot + .01) * 100)) % int(2 * M_PI * 100);
+            cam_rot /= 100;
+            gluLookAt((defaultCam.x * cosf(cam_rot)) + (defaultCam.z * sinf(cam_rot)), defaultCam.y, (defaultCam.x * -sinf(cam_rot)) + (defaultCam.z * cosf(cam_rot)),teapotPos.x,teapotPos.y,teapotPos.z,0,1,0);
         }
         else{
             gluLookAt(defaultCam.x,defaultCam.y,defaultCam.z,0.0,0.0,0.0,0.0,1.0,0.0);

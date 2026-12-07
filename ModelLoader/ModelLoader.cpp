@@ -2,7 +2,7 @@
     Name: Johan Gonzalez
     ID: 301301300
     Class: CSCI 172
-    Project Name: Project #4 - Skybox
+    Project Name: Project #5 - Model Loader
 **/
 
 
@@ -178,21 +178,21 @@ void model::insert_face(int vx, int vtx, int vnx, int vy, int vty, int vny, int 
     faces[f].x = vx - 1;
     faces[f].y = vtx - 1;
     faces[f].z = vnx - 1;
-    printf("%i: ", int(faces[f].x));
-    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    //printf("%i: ", int(faces[f].x));
+    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f++;
     faces[f].x = vy - 1;
     faces[f].y = vty - 1;
     faces[f].z = vny - 1;
-    printf("%i: ", int(faces[f].x));
-    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    //printf("%i: ", int(faces[f].x));
+    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f++;
     faces[f].x = vz - 1;
     faces[f].y = vtz - 1;
     faces[f].z = vnz - 1;
 
-    printf("%i: ", int(faces[f].x));
-    printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
+    //printf("%i: ", int(faces[f].x));
+    //printf("%f, %f, %f\t\n", verticies[int(faces[f].x)].x, verticies[int(faces[f].x)].y, verticies[int(faces[f].x)].z);
     f ++;
 }
 
@@ -225,6 +225,11 @@ model* modelLoader(char* filename){
     model* newModel = new model;
 
     myObject.open(filename, ifstream::in);
+
+    if (!myObject){
+        printf("UNABLE TO OPEN FILE \"%s\"\n", filename);
+        return newModel;
+    }
 
     //iterate over beginning of file until reaching a line with either 'd' to get counts or 'v'
     do{
@@ -333,11 +338,13 @@ model* modelLoader(char* filename){
 
 
             while(ss >> res){
-                printf("Adding Face\n");
+                //printf("Adding Face\n");
                 stringstream point(res);
+                /*
                 p1v = p2v;
                 p1vt = p2vt;
                 p1vn = p2vn;
+                */
                 p2v = p3v;
                 p2vt = p3vt;
                 p2vn = p3vn;
@@ -352,8 +359,9 @@ model* modelLoader(char* filename){
                 }
 
                 newModel->add_face();
-                newModel->insert_face(stoi(check(p2v)), stoi(check(p2vt)), stoi(check(p2vn)), stoi(check(p1v)), stoi(check(p1vt)), stoi(check(p1vn)), stoi(check(p3v)), stoi(check(p3vt)), stoi(check(p3vn)));
+                newModel->insert_face(stoi(check(p1v)), stoi(check(p1vt)), stoi(check(p1vn)), stoi(check(p2v)), stoi(check(p2vt)), stoi(check(p2vn)), stoi(check(p3v)), stoi(check(p3vt)), stoi(check(p3vn)));
             }
+
         }
         else if (res == "vt"){
             float x, y;
@@ -507,7 +515,7 @@ static void display(void)
         if (currentModel == 0){
             glEnable(GL_TEXTURE_2D);
             //glBindTexture(GL_TEXTURE_2D, texID[ROCKWALL]);
-            glScalef(1, 1, 1);
+            glScalef(1,1,1);
             myCube->draw();
             glDisable(GL_TEXTURE_2D);
         }
@@ -516,7 +524,7 @@ static void display(void)
             myEle->draw();
         }
         else if (currentModel == 2){
-            glScalef(1, 1, 1);
+            glScalef(.75, .75, .75);
             myCow->draw();
         }
 
@@ -533,9 +541,6 @@ static void key(unsigned char key, int x, int y)
     {
         case 'w':
             WireFrame = !WireFrame;
-            break;
-        case 'i':
-            currentModel = (currentModel + 1) %3;
             break;
         case 'j':
             camera_pos.x += cam_speed;
@@ -575,6 +580,13 @@ static void key(unsigned char key, int x, int y)
             break;
     }
 }
+
+void mouse(int button, int state, int x, int y){
+    if (state == GLUT_DOWN && button == GLUT_LEFT_BUTTON){
+        currentModel = (currentModel + 1) %3;
+    }
+}
+
 
 void Specialkeys(int key, int x, int y)
 {
@@ -632,16 +644,15 @@ static void init(void)
 
     //Model Loading
 
-    currentModel = 2;
+    currentModel = 0;
 
     myCow = modelLoader("objects/cow.obj");
-    //myCube = modelLoader("objects/cube.obj");z
-    //myEle = modelLoader("objects/ele.obj");
+    myCube = modelLoader("objects/cube.obj");
+    myEle = modelLoader("objects/ele.obj");
 
     //printf("%i", CUBEMAP);
 
 }
-
 
 /* Program entry point */
 
@@ -659,6 +670,7 @@ int main(int argc, char *argv[])
     glutDisplayFunc(display);
     glutKeyboardFunc(key);
     glutSpecialFunc(Specialkeys);
+    glutMouseFunc(mouse);
 
     glutIdleFunc(idle);
     glutMainLoop();
